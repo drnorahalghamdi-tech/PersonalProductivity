@@ -1,222 +1,178 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Personal Productivity</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Personal Activities</title>
   <style>
-    :root {
-      --bg: #f4f7f5;
-      --panel: #ffffff;
-      --text: #1f2a24;
-      --muted: #6b756f;
-      --accent: #287a58;
-      --accent-soft: #dfeee6;
-      --border: #dde4df;
-    }
-
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      min-height: 100vh;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: var(--text);
-      background:
-        radial-gradient(circle at top left, rgba(40, 122, 88, 0.09), transparent 28rem),
-        var(--bg);
+      padding: 24px 16px;
+      font-family: system-ui, sans-serif;
+      background: #f5f7fb;
+      color: #18233a;
     }
 
     main {
-      width: min(760px, calc(100% - 32px));
-      margin: 48px auto;
+      max-width: 540px;
+      margin: 40px auto;
+      padding: 24px;
+      background: white;
+      border: 1px solid #dbe1ec;
+      border-radius: 16px;
     }
 
-    header {
+    h1 { margin-top: 0; }
+
+    form label { display: block; margin-bottom: 8px; }
+
+    .entry, li {
       display: flex;
-      align-items: end;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 20px;
-    }
-
-    h1 { margin: 0; font-size: clamp(28px, 5vw, 42px); letter-spacing: -0.04em; }
-    #date { color: var(--muted); font-weight: 600; }
-
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      box-shadow: 0 12px 35px rgba(31, 42, 36, 0.06);
-      overflow: hidden;
-    }
-
-    form {
-      display: flex;
+      align-items: center;
       gap: 10px;
-      padding: 16px;
-      border-bottom: 1px solid var(--border);
     }
 
-    input {
+    #activity {
       flex: 1;
       min-width: 0;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
+      padding: 10px;
+      border: 1px solid #8792a6;
+      border-radius: 8px;
       font: inherit;
-      outline: none;
     }
 
-    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-
     button {
+      padding: 10px 14px;
       border: 0;
-      border-radius: 10px;
-      padding: 10px 16px;
-      background: var(--accent);
+      border-radius: 8px;
+      background: #2454c6;
       color: white;
-      font-weight: 750;
+      font: inherit;
       cursor: pointer;
     }
 
-    ul { list-style: none; margin: 0; padding: 8px 16px 16px; }
+    ul { list-style: none; padding: 0; }
 
     li {
+      padding: 10px 0;
+      border-bottom: 1px solid #dbe1ec;
+    }
+
+    li label {
+      flex: 1;
+      min-width: 0;
       display: flex;
       align-items: center;
-      gap: 12px;
-      min-height: 52px;
-      border-bottom: 1px solid #edf1ee;
+      gap: 8px;
+      overflow-wrap: anywhere;
     }
 
-    li:last-child { border-bottom: 0; }
-    li.completed .task-text { color: var(--muted); text-decoration: line-through; }
-
-    .check {
-      width: 20px;
-      height: 20px;
-      flex: 0 0 auto;
-      accent-color: var(--accent);
-    }
-
-    .task-text { flex: 1; }
-
-    .delete {
-      width: 34px;
-      height: 34px;
-      padding: 0;
-      background: transparent;
-      color: var(--muted);
-      font-size: 18px;
-    }
-
-    .empty {
-      padding: 36px 16px;
-      text-align: center;
-      color: var(--muted);
-    }
-
-    @media (max-width: 540px) {
-      main { margin-top: 28px; }
-      header { align-items: start; flex-direction: column; }
-      form { flex-direction: column; }
-      button { min-height: 44px; }
-    }
+    li button { background: #e9edf5; color: #18233a; }
+    input:checked + span { text-decoration: line-through; }
+    #status { color: #475569; }
   </style>
 </head>
 <body>
   <main>
-    <header>
-      <h1>Today</h1>
-      <div id="date"></div>
-    </header>
+    <h1>Personal Activities</h1>
 
-    <section class="card" aria-label="Task list">
-      <form id="task-form">
-        <input id="task-input" type="text" placeholder="Add a task…" aria-label="Task" autocomplete="off">
-        <button type="submit">Add task</button>
-      </form>
-      <ul id="task-list"></ul>
-    </section>
+    <form id="activity-form">
+      <label for="activity">New activity</label>
+      <div class="entry">
+        <input id="activity" placeholder="e.g. Go for a walk" maxlength="120" required>
+        <button type="submit">Add</button>
+      </div>
+    </form>
+
+    <p id="status" role="status"></p>
+    <ul id="activities" aria-label="Activities"></ul>
   </main>
 
   <script>
-    const form = document.querySelector("#task-form");
-    const input = document.querySelector("#task-input");
-    const list = document.querySelector("#task-list");
+    const storageKey = "personal-activities";
+    const form = document.querySelector("#activity-form");
+    const input = document.querySelector("#activity");
+    const list = document.querySelector("#activities");
+    const status = document.querySelector("#status");
 
-    document.querySelector("#date").textContent = new Intl.DateTimeFormat(undefined, {
-      weekday: "long",
-      month: "long",
-      day: "numeric"
-    }).format(new Date());
+    let activities = [];
 
-    let tasks = JSON.parse(localStorage.getItem("personalTasks") || "[]");
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      if (Array.isArray(saved)) activities = saved;
+    } catch {
+      // Start with an empty list if saved data cannot be loaded.
+    }
+
+    function updateStatus() {
+      const completed = activities.filter(activity => activity.done).length;
+      status.textContent = activities.length
+        ? `${completed} of ${activities.length} completed`
+        : "No activities yet.";
+    }
 
     function save() {
-      localStorage.setItem("personalTasks", JSON.stringify(tasks));
-    }
+      updateStatus();
 
-    function render() {
-      list.replaceChildren();
-
-      if (tasks.length === 0) {
-        const empty = document.createElement("li");
-        empty.className = "empty";
-        empty.textContent = "Nothing planned yet. Add your first task.";
-        list.appendChild(empty);
-        return;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(activities));
+      } catch {
+        status.textContent += " Browser storage is unavailable.";
       }
-
-      tasks.forEach((task, index) => {
-        const item = document.createElement("li");
-        item.className = task.completed ? "completed" : "";
-
-        const check = document.createElement("input");
-        check.type = "checkbox";
-        check.className = "check";
-        check.checked = task.completed;
-        check.setAttribute("aria-label", `Mark ${task.text} as ${task.completed ? "incomplete" : "complete"}`);
-        check.addEventListener("change", () => {
-          tasks[index].completed = check.checked;
-          save();
-          render();
-        });
-
-        const text = document.createElement("span");
-        text.className = "task-text";
-        text.textContent = task.text;
-
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.className = "delete";
-        remove.textContent = "×";
-        remove.setAttribute("aria-label", `Delete ${task.text}`);
-        remove.addEventListener("click", () => {
-          tasks.splice(index, 1);
-          save();
-          render();
-        });
-
-        item.append(check, text, remove);
-        list.appendChild(item);
-      });
     }
 
-    form.addEventListener("submit", (event) => {
-      event.preventEvent?.();
+    function addRow(activity) {
+      const row = document.createElement("li");
+      const label = document.createElement("label");
+      const checkbox = document.createElement("input");
+      const name = document.createElement("span");
+      const remove = document.createElement("button");
+
+      checkbox.type = "checkbox";
+      checkbox.checked = activity.done;
+      checkbox.addEventListener("change", () => {
+        activity.done = checkbox.checked;
+        save();
+      });
+
+      name.textContent = activity.name;
+      label.append(checkbox, name);
+
+      remove.type = "button";
+      remove.textContent = "Delete";
+      remove.setAttribute("aria-label", `Delete ${activity.name}`);
+      remove.addEventListener("click", () => {
+        const nextFocus = row.nextElementSibling?.querySelector("button")
+          ?? row.previousElementSibling?.querySelector("button")
+          ?? input;
+
+        activities = activities.filter(item => item !== activity);
+        row.remove();
+        save();
+        nextFocus.focus();
+      });
+
+      row.append(label, remove);
+      list.append(row);
+    }
+
+    form.addEventListener("submit", event => {
       event.preventDefault();
-      const text = input.value.trim();
-      if (!text) return;
-      tasks.unshift({ text, completed: false });
-      input.value = "";
+      const name = input.value.trim();
+      if (!name) return;
+
+      const activity = { name, done: false };
+      activities.push(activity);
+      addRow(activity);
       save();
-      render();
+      form.reset();
       input.focus();
     });
 
-    render();
+    activities.forEach(addRow);
+    updateStatus();
   </script>
 </body>
 </html>
